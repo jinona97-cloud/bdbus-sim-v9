@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BD Moto Garage 3D v11</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;touch-action:none}
+    body,html{width:100%;height:100%;overflow:hidden;background:#050a14;font-family:system-ui,sans-serif}
+    #lobbyUI{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:space-between;padding:8px 12px;pointer-events:none;
+      background:linear-gradient(180deg,rgba(5,10,20,.9) 0%,rgba(5,10,20,.05) 28%,rgba(5,10,20,.05) 55%,rgba(5,10,20,.95) 100%)}
+    .lobby-top{display:flex;justify-content:space-between;align-items:center;pointer-events:auto}
+    .brand-title{color:#38bdf8;font-size:16px;font-weight:900;text-shadow:0 2px 12px rgba(56,189,248,.5)}
+    .brand-sub{color:#94a3b8;font-size:9px;font-weight:700}
+    .money-pill{background:rgba(15,23,42,.95);border:1.5px solid #facc15;color:#fde047;font-size:11px;font-weight:900;padding:5px 12px;border-radius:18px}
+    .lobby-bottom{display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+    .lobby-tabs{display:flex;gap:4px;flex-wrap:wrap}
+    .tab-btn{background:rgba(15,23,42,.9);border:1px solid rgba(255,255,255,.2);color:#cbd5e1;font-size:9px;font-weight:800;padding:5px 10px;border-radius:7px;cursor:pointer}
+    .tab-btn.active{background:#0369a1;border-color:#38bdf8;color:#fff}
+    .carousel{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+    .carousel::-webkit-scrollbar{display:none}
+    .card{min-width:140px;background:rgba(10,16,30,.92);border:1.5px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 8px;color:#fff;cursor:pointer;flex-shrink:0}
+    .card.selected{border-color:#facc15;background:rgba(2,132,199,.42);box-shadow:0 0 12px rgba(250,204,21,.3)}
+    .card-title{font-size:10px;font-weight:900;margin-bottom:2px}
+    .card-meta{font-size:8px;color:#94a3b8;font-weight:700}
+    .card-badge{display:inline-block;margin-top:3px;font-size:7px;font-weight:900;padding:2px 5px;border-radius:4px;background:#16a34a;color:#fff}
+    .card-badge.pro{background:#d97706}.card-badge.euro{background:#2563eb}.card-badge.indo{background:#dc2626}
+    #modPanel{display:none;position:fixed;right:10px;bottom:72px;width:220px;max-height:calc(100vh - 140px);flex-direction:column;gap:5px;background:rgba(8,13,24,.94);border:1px solid rgba(56,189,248,.35);border-radius:11px;padding:8px;overflow-y:auto;pointer-events:auto}
+    .panel-title{font-size:9px;color:#38bdf8;font-weight:900;text-transform:uppercase}
+    .range-row{display:flex;align-items:center;gap:7px}.range-row input{width:100%;accent-color:#38bdf8}
+    .mod-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+    .mod-label{font-size:8px;font-weight:900;color:#facc15;min-width:68px;text-transform:uppercase}
+    .mod-btn{background:rgba(30,41,59,.95);border:1px solid rgba(255,255,255,.2);color:#e2e8f0;font-size:8px;font-weight:800;padding:3px 7px;border-radius:5px;cursor:pointer}
+    .mod-btn.selected{background:#0284c7;border-color:#facc15;color:#fff}
+    .swatch{width:20px;height:20px;border-radius:5px;border:2px solid rgba(255,255,255,.35);cursor:pointer}
+    .swatch.selected{border-color:#facc15;transform:scale(1.12)}
+    .lobby-cta-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .drive-btn{background:linear-gradient(135deg,#0ea5e9,#1d4ed8);border:none;color:#fff;font-size:13px;font-weight:900;padding:9px 22px;border-radius:11px;cursor:pointer;box-shadow:0 6px 18px rgba(14,165,233,.45)}
+    .drive-btn:active{transform:scale(.96)}
+    #topHud{position:fixed;top:6px;left:8px;right:8px;display:none;justify-content:space-between;align-items:center;pointer-events:none;z-index:15}
+    .hud-pill{background:rgba(8,13,24,.85);border:1px solid rgba(255,255,255,.14);color:#fff;padding:4px 9px;border-radius:9px;font-size:9px;font-weight:700;display:flex;gap:8px;flex-wrap:wrap}
+    .hud-val{color:#38bdf8;font-weight:900}.zone-val{color:#facc15;font-weight:900}.fuel-val{color:#4ade80;font-weight:900}.pass-val{color:#f472b6;font-weight:900}
+    .hud-actions{display:flex;gap:3px;pointer-events:auto;flex-wrap:wrap}
+    .mini-btn{background:rgba(15,23,42,.9);border:1px solid rgba(255,255,255,.22);color:#f8fafc;font-size:8px;font-weight:800;padding:4px 7px;border-radius:6px;cursor:pointer}
+    #miniMap{position:fixed;top:44px;left:8px;width:110px;height:110px;background:rgba(8,13,24,.85);border:1.5px solid rgba(56,189,248,.5);border-radius:14px;z-index:14;pointer-events:none;display:none}
+    #speedo{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:rgba(8,12,22,.9);border:1px solid rgba(56,189,248,.45);border-radius:13px;padding:3px 12px;display:none;align-items:baseline;gap:6px;pointer-events:none;z-index:14}
+    #speedNum{font-size:18px;font-weight:900;color:#38bdf8;line-height:1}
+    #speedUnit{font-size:8px;font-weight:800;color:#cbd5e1}
+    #gearBadge{background:#0284c7;color:#fff;font-size:10px;font-weight:900;padding:2px 7px;border-radius:4px}
+    #turboBadge{background:#f97316;color:#fff;font-size:8px;font-weight:900;padding:2px 5px;border-radius:4px;display:none}
+    #toast{position:fixed;top:48px;left:50%;transform:translateX(-50%);background:rgba(16,185,129,.95);color:#fff;padding:5px 13px;border-radius:16px;font-size:10px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;z-index:25;white-space:nowrap;max-width:90vw}
+    #cockpitOverlay{position:fixed;inset:0;pointer-events:none;z-index:11;display:none}
+    #cockpitGlow{position:absolute;inset:0;opacity:.2}
+    .cockpit-dash{position:absolute;bottom:0;left:0;right:0;height:22%;background:linear-gradient(180deg,#1e293b 0%,#0a0f1a 100%);border-top:3px solid #334155;border-radius:36px 36px 0 0}
+    #cockpitWheel{position:absolute;bottom:-36px;left:50%;margin-left:-80px;width:160px;height:160px;border-radius:50%;border:15px solid #111827;box-shadow:inset 0 0 0 3px #475569}
+    #controls{position:fixed;bottom:8px;left:8px;right:8px;display:none;justify-content:space-between;align-items:flex-end;pointer-events:none;z-index:16}
+    .steer-wrap{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:2px}
+    #touchWheel{width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(15,23,42,.85) 28%,transparent 29%);border:12px solid #0f172a;box-shadow:0 0 0 2px rgba(56,189,248,.5),0 5px 16px rgba(0,0,0,.7);position:relative}
+    #touchWheel::before{content:'';position:absolute;top:50%;left:-3px;right:-3px;height:8px;background:#334155;transform:translateY(-50%);border-radius:3px}
+    #touchWheel::after{content:'';position:absolute;top:3px;left:50%;width:8px;height:10px;background:#ef4444;transform:translateX(-50%);border-radius:2px}
+    .steer-label{font-size:8px;color:#94a3b8;font-weight:800}
+    .pedal-group{display:flex;gap:6px;pointer-events:auto;align-items:flex-end}
+    .pedal{border-radius:7px 7px 10px 10px;border:2px solid #475569;background:repeating-linear-gradient(0deg,#1e293b 0px,#1e293b 5px,#0f172a 5px,#0f172a 9px);color:#f8fafc;font-weight:900;font-size:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:5px;box-shadow:0 5px 12px rgba(0,0,0,.6)}
+    .pedal.active{transform:scaleY(.9) translateY(4px)}
+    .pedal-turbo{width:40px;height:50px;border-color:#f97316;background:linear-gradient(180deg,#7c2d12,#431407)}
+    .pedal-turbo.active{background:#ea580c}
+    .pedal-brake{width:46px;height:62px;border-color:#ef4444}
+    .pedal-brake.active{background:#991b1b}
+    .pedal-gas{width:50px;height:82px;border-color:#22c55e}
+    .pedal-gas.active{background:#166534}
+    #gearBox{position:fixed;bottom:100px;right:10px;display:none;flex-direction:column;gap:3px;z-index:16;pointer-events:auto}
+    .gear-btn{width:36px;height:28px;border-radius:6px;border:1.5px solid rgba(255,255,255,.25);background:rgba(15,23,42,.9);color:#e2e8f0;font-size:11px;font-weight:900;cursor:pointer}
+    .gear-btn.active{background:#0284c7;border-color:#facc15;color:#fff}
+    .gear-btn.rev{color:#f87171}
+    .overlay{position:fixed;inset:0;background:rgba(5,10,22,.92);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:35;color:#fff;text-align:center;padding:16px}
+    .overlay h1{font-size:22px;font-weight:900;margin-bottom:6px}
+    .overlay p{font-size:12px;color:#cbd5e1;margin-bottom:14px}
+    .overlay button{background:linear-gradient(135deg,#0ea5e9,#2563eb);border:none;color:#fff;font-size:13px;font-weight:900;padding:10px 24px;border-radius:10px;cursor:pointer;margin:4px}
+    #hintBar{position:fixed;top:42px;left:50%;transform:translateX(-50%);background:rgba(8,13,24,.88);border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:4px 12px;display:none;z-index:14;font-size:9px;font-weight:800;color:#bae6fd;pointer-events:none;max-width:90vw;text-align:center}
+  </style>
+</head>
+<body>
+  <div id="lobbyUI">
+    <div class="lobby-top">
+      <div>
+        <div class="brand-title">BD MOTO GARAGE 3D v11</div>
+        <div class="brand-sub">BIKE GARAGE • 360° PREVIEW • CUSTOM BUILD • FREE RIDE</div>
+      </div>
+      <div class="money-pill">৳ UNLIMITED (∞)</div>
+    </div>
+    <div class="lobby-bottom">
+      <div class="lobby-tabs">
+        <button class="tab-btn active" id="tabBus">BIKES (6)</button>
+        <button class="tab-btn" id="tabMod">MOD</button>
+        <button class="tab-btn" id="tabMap">CITY MAPS (8)</button>
+        <button class="tab-btn" id="tabGfx">GFX: HIGH</button>
+      </div>
+      <div class="carousel" id="busCarousel"></div>
+      <div class="carousel" id="mapCarousel" style="display:none"></div>
+      <div id="modPanel">
+        <div class="panel-title">Moto Garage - Right Preview Panel</div>
+        <div class="mod-row">
+          <span class="mod-label">Color</span>
+          <div class="swatch" style="background:#0284c7" data-color="0x0284c7"></div>
+          <div class="swatch" style="background:#dc2626" data-color="0xdc2626"></div>
+          <div class="swatch" style="background:#16a34a" data-color="0x16a34a"></div>
+          <div class="swatch" style="background:#7c3aed" data-color="0x7c3aed"></div>
+          <div class="swatch" style="background:#f59e0b" data-color="0xf59e0b"></div>
+          <div class="swatch" style="background:#111827" data-color="0x111827"></div>
+          <div class="swatch" style="background:#f8fafc" data-color="0xf8fafc"></div>
+          <div class="swatch" style="background:#0891b2" data-color="0x0891b2"></div>
+        </div>
+        <div class="mod-row">
+          <span class="mod-label">Sticker</span>
+          <button class="mod-btn selected" data-sticker="none">None</button>
+          <button class="mod-btn" data-sticker="gp">GP</button>
+          <button class="mod-btn" data-sticker="stripe">Stripe</button>
+          <button class="mod-btn" data-sticker="camo">Camo</button>
+        </div>
+        <div class="mod-row">
+          <span class="mod-label">Exhaust</span>
+          <button class="mod-btn selected" data-exhaust="stock">Stock</button>
+          <button class="mod-btn" data-exhaust="gp">GP Short</button>
+          <button class="mod-btn" data-exhaust="twin">Twin</button>
+        </div>
+        <div class="mod-row">
+          <span class="mod-label">Parts</span>
+          <button class="mod-btn selected" data-bumper="windshield-off">Windshield On</button>
+          <button class="mod-btn" data-bumper="alloy">Alloy Rim</button>
+          <button class="mod-btn" data-bumper="tailtidy">Tail Tidy</button>
+          <button class="mod-btn" data-bumper="handguards">Handguard</button>
+        </div>
+        <div class="mod-row">
+          <span class="mod-label">Outfit</span>
+          <button class="mod-btn selected" data-outfit="racer">Racer Suit</button>
+          <button class="mod-btn" data-outfit="denim">Denim Jacket</button>
+          <button class="mod-btn" data-outfit="blazer">Black Blazer</button>
+          <button class="mod-btn" data-outfit="panjabi">Panjabi Style</button>
+          <button class="mod-btn" data-outfit="hoodie">Street Hoodie</button>
+        </div>
+        <div class="mod-row">
+          <span class="mod-label">Helmet</span>
+          <button class="mod-btn selected" data-helmet="aero">Aero Track Pro</button>
+          <button class="mod-btn" data-helmet="visor">Dark Visor X</button>
+          <button class="mod-btn" data-helmet="adventure">Adventure Peak</button>
+          <button class="mod-btn" data-helmet="neon">Neon Carbon</button>
+        </div>
+        <div class="mod-row">
+          <span class="mod-label">Control</span>
+          <button class="mod-btn selected" data-control="buttons">Buttons</button>
+          <button class="mod-btn" data-control="handlebar">Handlebar</button>
+          <button class="mod-btn" data-control="gyro">Tilt / Gyro</button>
+        </div>
+        <div class="range-row"><span class="mod-label">Sens</span><input id="sensSlider" type="range" min="30" max="100" value="70"></div>
+        <div class="mod-row">
+          <span class="mod-label">Bike POV</span>
+          <button class="mod-btn" data-pov="close">Close</button>
+          <button class="mod-btn" data-pov="mid">Mid</button>
+          <button class="mod-btn" data-pov="overhead">Overhead</button>
+        </div>
+      </div>
+      <div class="lobby-cta-row">
+        <div class="brand-sub" id="lobbySelectionInfo">Green Line • Dhaka Free City</div>
+        <button class="drive-btn" id="startDriveBtn">FREE DRIVE</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="topHud">
+    <div class="hud-pill">
+      <div>CITY <span id="zoneVal" class="zone-val">DHAKA</span></div>
+      <div>৳ <span class="hud-val">∞</span></div>
+      <div>KM <span id="distVal" class="hud-val">0.0</span></div>
+      <div>FUEL <span id="fuelVal" class="fuel-val">100%</span></div>
+      <div>PAX <span id="passVal" class="pass-val">0</span></div>
+      <div>FPS <span id="fpsVal" class="hud-val">60</span></div>
+    </div>
+    <div class="hud-actions">
+      <button class="mini-btn" id="btnLobby">LOBBY</button>
+      <button class="mini-btn" id="btnLight">LED</button>
+      <button class="mini-btn" id="btnWeather">WEATHER</button>
+      <button class="mini-btn" id="btnDayNight">NIGHT</button>
+      <button class="mini-btn" id="btnCam">CHASE</button>
+      <button class="mini-btn" id="btnHorn">HORN</button>
+      <button class="mini-btn" id="btnStop">STOP</button>
+    </div>
+  </div>
+
+  <canvas id="miniMap" width="110" height="110"></canvas>
+  <div id="hintBar">Free roam — turn left/right, use gear R N 1-5, drive anywhere in the city</div>
+
+  <div id="cockpitOverlay">
+    <div id="cockpitGlow"></div>
+    <div class="cockpit-dash"><div id="cockpitWheel"></div></div>
+  </div>
+
+  <div id="speedo">
+    <span id="speedNum">0</span>
+    <span id="speedUnit">KM/H</span>
+    <span id="gearBadge">N</span>
+    <span id="turboBadge">TURBO</span>
+  </div>
+
+  <div id="toast">BD Moto Garage 3D v11</div>
+
+  <div id="gearBox">
+    <button class="gear-btn rev" data-gear="-1">R</button>
+    <button class="gear-btn active" data-gear="0">N</button>
+    <button class="gear-btn" data-gear="1">1</button>
+    <button class="gear-btn" data-gear="2">2</button>
+    <button class="gear-btn" data-gear="3">3</button>
+    <button class="gear-btn" data-gear="4">4</button>
+    <button class="gear-btn" data-gear="5">5</button>
+  </div>
+
+  <div id="controls">
+    <div class="steer-wrap">
+      <div id="touchWheel"></div>
+      <div class="steer-label">STEER</div>
+    </div>
+    <div class="pedal-group">
+      <div class="pedal pedal-turbo" id="btnTurbo"><span>TURBO</span></div>
+      <div class="pedal pedal-brake" id="btnBrake"><span>BRAKE</span></div>
+      <div class="pedal pedal-gas" id="btnGas"><span>GAS</span></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="endScreen">
+    <h1>DRIVE SUMMARY</h1>
+    <p id="finalStats">Nice free roam!</p>
+    <button id="btnAgain">DRIVE AGAIN</button>
+    <button id="btnToLobby">BACK TO LOBBY</button>
+  </div>
+
+  <script>
+  (function(){
+    const BIKES=[
+      {id:0,name:'Yamaha R15 V4',tier:'SPORT',maxSpeed:158,accel:70,color:0x2563eb,stripe:0x111827,body:'fairing',tankScale:1.02,handleHeight:1.1,topProfile:'Race'},
+      {id:1,name:'Yamaha MT-15',tier:'NAKED',maxSpeed:145,accel:66,color:0x111827,stripe:0x38bdf8,body:'naked',tankScale:1.08,handleHeight:1.28,topProfile:'Street'},
+      {id:2,name:'Apache RTR 160 4V',tier:'NAKED',maxSpeed:118,accel:58,color:0xdc2626,stripe:0xf8fafc,body:'naked',tankScale:0.98,handleHeight:1.18,topProfile:'Commute'},
+      {id:3,name:'Kawasaki Ninja',tier:'SUPERSPORT',maxSpeed:175,accel:76,color:0x16a34a,stripe:0x111827,body:'fairing',tankScale:1.12,handleHeight:1.02,topProfile:'Track'},
+      {id:4,name:'KTM Duke 390',tier:'ROADSTER',maxSpeed:165,accel:72,color:0xf97316,stripe:0x111827,body:'naked',tankScale:1.04,handleHeight:1.32,topProfile:'Aggressive'},
+      {id:5,name:'BD Commuter 125',tier:'COMMUTER',maxSpeed:92,accel:48,color:0xeab308,stripe:0x111827,body:'commuter',tankScale:0.94,handleHeight:1.35,topProfile:'Economy'}
+    ];
+    const BUSES=BIKES;
+    const MAPS=[
+      {id:0,name:'Dhaka Free City',biome:'city',size:180,ground:0x2d4a3e,sky:0x7cc6fe,road:0x1e293b,region:'bd'},
+      {id:1,name:'Chittagong Port City',biome:'coast',size:160,ground:0x1e3a5f,sky:0x38bdf8,road:0x1e293b,region:'bd'},
+      {id:2,name:'Sylhet Hill Town',biome:'hills',size:150,ground:0x166534,sky:0x86efac,road:0x334155,region:'bd'},
+      {id:3,name:'Rajshahi Grid City',biome:'city',size:170,ground:0x3f4a3a,sky:0x60a5fa,road:0x1e293b,region:'bd'},
+      {id:4,name:'Berlin City Ring',biome:'euro-city',size:190,ground:0x3a4450,sky:0x93c5fd,road:0x0f172a,region:'euro'},
+      {id:5,name:'Swiss Alpine Town',biome:'snow',size:160,ground:0xe2e8f0,sky:0xbae6fd,road:0x475569,region:'euro'},
+      {id:6,name:'Jakarta Mega City',biome:'indo-city',size:200,ground:0x1e293b,sky:0x0f172a,road:0x0f172a,region:'indo'},
+      {id:7,name:'Bali Town Free Roam',biome:'tropical',size:150,ground:0x15803d,sky:0x67e8f9,road:0x334155,region:'indo'}
+    ];
+
+    let selectedBus=BUSES[1], selectedMap=MAPS[0], gfxMode='HIGH';
+    let busMod={color:selectedBus.color,sticker:'none',bumper:'windshield-off',exhaust:'stock',light:'cyan',wheel:'stock',ledOn:true,outfit:'racer',helmet:'aero',control:'buttons',pov:'mid',sens:70,windshield:true,tailtidy:false,handguards:false};
+    let isNight=false,rainOn=false,fogOn=false,weatherMode=0,camMode=0;
+    let distance=0,fuel=100,passengers=0,speed=0,gear=0;
+    let gasOn=false,brakeOn=false,turboActive=false,driving=false,startTime=0,rgbPhase=0;
+    let busYaw=0, busX=0, busZ=0, previewYaw=0;
+
+    const scene=new THREE.Scene();
+    scene.background=new THREE.Color(0x7cc6fe);
+    scene.fog=new THREE.Fog(0x7cc6fe,50,280);
+    const camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,600);
+    camera.position.set(0,5,14);
+    const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    renderer.setSize(window.innerWidth,window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8));
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+    let previewDrag=false, previewStartX=0;
+    renderer.domElement.addEventListener('pointerdown',function(e){
+      if(driving)return;
+      previewDrag=true;previewStartX=e.clientX;
+    });
+    renderer.domElement.addEventListener('pointermove',function(e){
+      if(!previewDrag)return;
+      previewYaw+=(e.clientX-previewStartX)*0.012;previewStartX=e.clientX;
+    });
+    window.addEventListener('pointerup',function(){previewDrag=false;});
+
+    const ambient=new THREE.AmbientLight(0xffffff,0.55); scene.add(ambient);
+    const sun=new THREE.DirectionalLight(0xfff5e0,1.05);
+    sun.position.set(40,60,30); sun.castShadow=true;
+    sun.shadow.mapSize.width=1024; sun.shadow.mapSize.height=1024;
+    sun.shadow.camera.near=1; sun.shadow.camera.far=200;
+    sun.shadow.camera.left=-80; sun.shadow.camera.right=80; sun.shadow.camera.top=80; sun.shadow.camera.bottom=-80;
+    scene.add(sun);
+    const underGlowLight=new THREE.PointLight(0x38bdf8,1.2,12);
+    const interiorLight=new THREE.PointLight(0x38bdf8,0.9,8);
+    const headLightL=new THREE.SpotLight(0xfff8e7,0,45,Math.PI/7,0.4);
+    const headLightR=new THREE.SpotLight(0xfff8e7,0,45,Math.PI/7,0.4);
+    scene.add(headLightL,headLightR);
+
+    // World group (roads, buildings, ground)
+    const world=new THREE.Group(); scene.add(world);
+    let groundMesh=null, roadMeshes=[], buildingMeshes=[], traffic=[], pedestrians=[];
+    const ROAD_W=12;
+
+    function clearWorld(){
+      while(world.children.length) world.remove(world.children[0]);
+      roadMeshes=[]; buildingMeshes=[];
+      traffic.forEach(t=>scene.remove(t)); traffic=[];
+      pedestrians.forEach(p=>scene.remove(p)); pedestrians=[];
+    }
+
+    function addRoadSegment(x1,z1,x2,z2,w){
+      const dx=x2-x1, dz=z2-z1, len=Math.sqrt(dx*dx+dz*dz);
+      if(len<0.1) return;
+      const ang=Math.atan2(dx,dz);
+      const geo=new THREE.PlaneGeometry(w||ROAD_W, len);
+      const mat=new THREE.MeshStandardMaterial({color:selectedMap.road,roughness:0.88,metalness:0.04});
+      const m=new THREE.Mesh(geo,mat);
+      m.rotation.x=-Math.PI/2; m.rotation.z=-ang;
+      m.position.set((x1+x2)/2, 0.02, (z1+z2)/2);
+      m.receiveShadow=true; world.add(m); roadMeshes.push(m);
+      // center line
+      const dashes=Math.max(1,Math.floor(len/8));
+      for(let i=0;i<dashes;i++){
+        const t=(i+0.5)/dashes;
+        const lx=x1+dx*t, lz=z1+dz*t;
+        const line=new THREE.Mesh(new THREE.PlaneGeometry(0.25, Math.min(4,len/dashes*0.6)), new THREE.MeshBasicMaterial({color:0xf8fafc}));
+        line.rotation.x=-Math.PI/2; line.rotation.z=-ang;
+        line.position.set(lx,0.04,lz); world.add(line);
+      }
+    }
+
+    function addIntersection(x,z,w){
+      const mat=new THREE.MeshStandardMaterial({color:selectedMap.road,roughness:0.88});
+      const m=new THREE.Mesh(new THREE.PlaneGeometry(w||ROAD_W+2,w||ROAD_W+2),mat);
+      m.rotation.x=-Math.PI/2; m.position.set(x,0.015,z); m.receiveShadow=true;
+      world.add(m); roadMeshes.push(m);
+    }
+
+    function buildCity(){
+      clearWorld();
+      const S=selectedMap.size;
+      const half=S/2;
+      // Ground
+      const gMat=new THREE.MeshLambertMaterial({color:selectedMap.ground});
+      groundMesh=new THREE.Mesh(new THREE.PlaneGeometry(S*1.4,S*1.4),gMat);
+      groundMesh.rotation.x=-Math.PI/2; groundMesh.position.y=-0.02; groundMesh.receiveShadow=true;
+      world.add(groundMesh);
+
+      // Grid roads: main avenues every 40 units, cross streets every 40
+      const step=40;
+      const roads=[];
+      for(let x=-half;x<=half;x+=step){
+        addRoadSegment(x,-half,x,half, ROAD_W);
+        roads.push({type:'v',x:x});
+      }
+      for(let z=-half;z<=half;z+=step){
+        addRoadSegment(-half,z,half,z, ROAD_W);
+        roads.push({type:'h',z:z});
+      }
+      // intersections
+      for(let x=-half;x<=half;x+=step){
+        for(let z=-half;z<=half;z+=step){
+          addIntersection(x,z,ROAD_W+1);
+        }
+      }
+      // Diagonal / curved-feeling connector roads
+      addRoadSegment(-half*0.6,-half*0.6, half*0.6, half*0.3, 10);
+      addRoadSegment(-half*0.3,half*0.5, half*0.5, -half*0.4, 10);
+      addRoadSegment(0,-half, half*0.7, half*0.2, 10);
+
+      // Buildings in blocks (not on roads)
+      const biome=selectedMap.biome;
+      const bColors= biome==='snow' ? [0xcbd5e1,0x94a3b8,0xe2e8f0] :
+        biome==='indo-city'||biome==='euro-city' ? [0x1e293b,0x334155,0x0f172a,0x475569] :
+        biome==='tropical'||biome==='coast' ? [0xb45309,0x15803d,0x0e7490,0x78716c] :
+        [0x475569,0x7c2d12,0xb45309,0x334155,0x1e3a5f];
+      for(let bx=-half+20; bx<half-10; bx+=step){
+        for(let bz=-half+20; bz<half-10; bz+=step){
+          // 4 corners of each block
+          const spots=[[bx-12,bz-12],[bx+12,bz-12],[bx-12,bz+12],[bx+12,bz+12]];
+          spots.forEach(function(sp){
+            if(Math.random()<0.15) return;
+            const h= (biome==='indo-city'||biome==='euro-city'||biome==='city') ? (6+Math.random()*22) : (4+Math.random()*10);
+            const w=4+Math.random()*5, d=4+Math.random()*5;
+            const col=bColors[Math.floor(Math.random()*bColors.length)];
+            const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshLambertMaterial({color:col}));
+            b.position.set(sp[0], h/2, sp[1]); b.castShadow=true; b.receiveShadow=true;
+            world.add(b); buildingMeshes.push(b);
+            // neon for night cities
+            if((biome==='indo-city'||biome==='city') && Math.random()>0.55){
+              const neon=new THREE.Mesh(new THREE.BoxGeometry(w+0.2,1.0,d+0.2), new THREE.MeshBasicMaterial({color: Math.random()>0.5?0x38bdf8:0xf43f5e}));
+              neon.position.set(sp[0], 3+Math.random()*(h-4), sp[1]); world.add(neon);
+            }
+          });
+        }
+      }
+      // Trees / props
+      for(let i=0;i<60;i++){
+        const tx=(Math.random()-0.5)*S*0.9, tz=(Math.random()-0.5)*S*0.9;
+        // skip near main road centers roughly
+        if(Math.abs(tx%40)<8 || Math.abs(tz%40)<8) continue;
+        if(biome==='snow'){
+          const tree=new THREE.Mesh(new THREE.ConeGeometry(2.2,7,6), new THREE.MeshLambertMaterial({color:0x0f766e}));
+          tree.position.set(tx,3.5,tz); world.add(tree);
+        } else if(biome==='tropical'||biome==='coast'){
+          const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.3,4,6), new THREE.MeshLambertMaterial({color:0x5c4033}));
+          trunk.position.set(tx,2,tz); world.add(trunk);
+          const leaves=new THREE.Mesh(new THREE.SphereGeometry(1.8,6,6), new THREE.MeshLambertMaterial({color:0x166534}));
+          leaves.position.set(tx,4.5,tz); world.add(leaves);
+        } else {
+          const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.32,2.4,6), new THREE.MeshLambertMaterial({color:0x5c4033}));
+          trunk.position.set(tx,1.2,tz);
+          const crown=new THREE.Mesh(new THREE.DodecahedronGeometry(2.0,0), new THREE.MeshLambertMaterial({color:0x15803d}));
+          crown.position.set(tx,3.5,tz); world.add(trunk,crown);
+        }
+      }
+
+      // Traffic cars free roaming on grid
+      const carColors=[0xdc2626,0xeab308,0xf8fafc,0x16a34a,0x9333ea,0x0ea5e9];
+      for(let i=0;i<18;i++){
+        const g=new THREE.Group();
+        const bm=new THREE.MeshStandardMaterial({color:carColors[i%carColors.length],roughness:0.3,metalness:0.35});
+        const lo=new THREE.Mesh(new THREE.BoxGeometry(1.9,0.7,4.0),bm); lo.position.y=0.7;
+        const hi=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.6,2.0), new THREE.MeshStandardMaterial({color:0x0f172a})); hi.position.set(0,1.25,-0.2);
+        g.add(lo,hi);
+        const laneX= (Math.floor(Math.random()*((S/40)|0))*40 - half);
+        const laneZ= (Math.floor(Math.random()*((S/40)|0))*40 - half);
+        const axis=Math.random()>0.5?'h':'v';
+        g.position.set(axis==='v'?laneX+(Math.random()-0.5)*4 : (Math.random()-0.5)*S*0.8, 0, axis==='h'?laneZ+(Math.random()-0.5)*4 : (Math.random()-0.5)*S*0.8);
+        g.userData={axis:axis, speed:12+Math.random()*25, dir:Math.random()>0.5?1:-1, base: axis==='v'?g.position.x:g.position.z};
+        if(axis==='h') g.rotation.y=g.userData.dir>0?0:Math.PI;
+        else g.rotation.y=g.userData.dir>0?-Math.PI/2:Math.PI/2;
+        scene.add(g); traffic.push(g);
+      }
+
+      // Pedestrians
+      const shirts=[0xef4444,0x3b82f6,0xfacc15,0x22c55e,0xf8fafc,0xa855f7];
+      for(let i=0;i<24;i++){
+        const p=new THREE.Group();
+        const torso=new THREE.Mesh(new THREE.BoxGeometry(0.4,0.65,0.22), new THREE.MeshLambertMaterial({color:shirts[i%shirts.length]}));
+        torso.position.y=1.05;
+        const head=new THREE.Mesh(new THREE.SphereGeometry(0.17,8,8), new THREE.MeshLambertMaterial({color:0xd9a07a}));
+        head.position.y=1.55;
+        p.add(torso,head);
+        p.position.set((Math.random()-0.5)*S*0.85, 0, (Math.random()-0.5)*S*0.85);
+        p.userData={vx:(Math.random()-0.5)*3, vz:(Math.random()-0.5)*3};
+        scene.add(p); pedestrians.push(p);
+      }
+
+      // Soft boundary wall (invisible feel - low curb)
+      const wallMat=new THREE.MeshLambertMaterial({color:0x334155, transparent:true, opacity:0.35});
+      [[0,half+5,S*1.2,2],[0,-half-5,S*1.2,2],[half+5,0,2,S*1.2],[-half-5,0,2,S*1.2]].forEach(function(w){
+        const wall=new THREE.Mesh(new THREE.BoxGeometry(w[2],1.2,w[3]), wallMat);
+        wall.position.set(w[0],0.6,w[1]); world.add(wall);
+      });
+    }
+
+    function createRoundedBox(w,h,d){ return new THREE.BoxGeometry(w,h,d,2,2,2); }
+
+    const bus=new THREE.Group(); scene.add(bus);
+    const busWheels=[];
+
+    function getLedHex(){
+      const map={cyan:0x22d3ee,red:0xf43f5e,green:0x4ade80,purple:0xa855f7,gold:0xfbbf24,rgb:0x22d3ee};
+      if(busMod.light==='rgb'){ return new THREE.Color().setHSL(rgbPhase%1,0.9,0.55).getHex(); }
+      return map[busMod.light]||0x22d3ee;
+    }
+
+    function rebuildPlayerBus(){
+      while(bus.children.length) bus.remove(bus.children[0]);
+      busWheels.length=0;
+      const bodyMat=new THREE.MeshStandardMaterial({color:busMod.color,roughness:0.32,metalness:0.45});
+      const stripeMat=new THREE.MeshStandardMaterial({color:selectedBus.stripe,roughness:0.28,metalness:0.4});
+      const glassMat=new THREE.MeshStandardMaterial({color:0x0c4a6e,transparent:true,opacity:0.55,roughness:0.15,metalness:0.6});
+      const tireMat=new THREE.MeshStandardMaterial({color:0x111827,roughness:0.9});
+      const rimColor=busMod.wheel==='chrome'||busMod.wheel==='alloy'?0xe2e8f0:0x334155;
+      const rimMat=new THREE.MeshStandardMaterial({color:rimColor,metalness:0.7,roughness:0.25});
+      const ledHex=getLedHex();
+      const scale=selectedBus.tankScale||1;
+      const frameMat=new THREE.MeshStandardMaterial({color:0x334155,roughness:0.55,metalness:0.6});
+      const tank=new THREE.Mesh(new THREE.SphereGeometry(0.62*scale,18,12),bodyMat);
+      tank.scale.set(0.9,0.72,1.28); tank.position.set(0,1.42,-0.15); tank.castShadow=true; bus.add(tank);
+      const seat=new THREE.Mesh(new THREE.BoxGeometry(0.58,0.18,1.05),new THREE.MeshStandardMaterial({color:0x111827,roughness:0.9}));
+      seat.position.set(0,1.25,0.72); bus.add(seat);
+      const rear=new THREE.Mesh(createRoundedBox(0.58,0.32,1.15),bodyMat);
+      rear.position.set(0,1.08,1.12); bus.add(rear);
+      if(selectedBus.body==='fairing'){
+        const fairing=new THREE.Mesh(createRoundedBox(0.96,0.82,1.28),bodyMat);
+        fairing.position.set(0,1.25,-0.78); bus.add(fairing);
+      }
+      if(busMod.windshield){
+        const wind=new THREE.Mesh(new THREE.BoxGeometry(0.72,selectedBus.body==='fairing'?0.52:0.35,0.04),glassMat);
+        wind.position.set(0,selectedBus.body==='fairing'?1.92:1.72,-1.18); bus.add(wind);
+      }
+      if(busMod.sticker!=='none'){
+        const stripe=new THREE.Mesh(new THREE.BoxGeometry(0.64,0.12,1.7),stripeMat);
+        stripe.position.set(0,1.48,-0.1); bus.add(stripe);
+        if(busMod.sticker==='gp'){
+          for(let i=-1;i<=1;i+=2){ const gp=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.45,1.3),new THREE.MeshBasicMaterial({color:i>0?0xfacc15:0x38bdf8)); gp.position.set(i*0.49,1.28,-0.2); bus.add(gp); }
+        }
+        if(busMod.sticker==='camo'){
+          [[-0.2,0.6],[0.18,0.2]].forEach(function(p){const c=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.16,0.5),new THREE.MeshBasicMaterial({color:p[1]}));c.position.set(p[0],1.55,-0.1);bus.add(c);});
+        }
+      }
+      const exMat=new THREE.MeshStandardMaterial({color:0x1e293b,metalness:0.75,roughness:0.2});
+      const pipeCount=busMod.exhaust==='twin'?2:1;
+      for(let i=0;i<pipeCount;i++){
+        const x=pipeCount===2?(i?0.42:-0.42):0.38;
+        const len=busMod.exhaust==='gp'?0.72:0.52;
+        const pipe=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.13,len,10),exMat);
+        pipe.rotation.x=Math.PI/2; pipe.position.set(x,0.66,1.42); bus.add(pipe);
+      }
+      if(busMod.tailtidy){const tidy=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.12,0.38),frameMat);tidy.position.set(0,1.02,1.78);bus.add(tidy);}
+      const handleY=selectedBus.handleHeight;
+      [-1,1].forEach(function(x){
+        const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.035,0.22,8),frameMat);
+        bar.position.set(x*0.58,handleY,-0.88); bar.rotation.z=Math.PI/2; bus.add(bar);
+        if(busMod.handguards){const guard=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.12,0.16),bodyMat);guard.position.set(x*0.76,handleY+0.05,-0.9);bus.add(guard);}
+      });
+      const headMat=new THREE.MeshBasicMaterial({color:0xfef9c3});
+      const tailMat=new THREE.MeshBasicMaterial({color:0xef4444});
+      const head=new THREE.Mesh(new THREE.SphereGeometry(0.14,10,8),headMat);head.position.set(0,1.22,-1.38);bus.add(head);
+      const tail=new THREE.Mesh(new THREE.SphereGeometry(0.1,10,8),tailMat);tail.position.set(0,1.14,1.62);bus.add(tail);
+      const brakeGlow=new THREE.MeshBasicMaterial({color:0xef4444});
+      const disc=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.018,20),brakeGlow);disc.rotation.z=Math.PI/2;disc.position.set(0,0.45,-1.05);disc.name='discGlow';disc.visible=false;bus.add(disc);
+      underGlowLight.color.setHex(ledHex); underGlowLight.position.set(0,0.3,0);
+      interiorLight.color.setHex(ledHex); interiorLight.position.set(0,2.3,0);
+      underGlowLight.visible=busMod.ledOn; interiorLight.visible=busMod.ledOn;
+      bus.add(underGlowLight,interiorLight);
+      document.getElementById('cockpitGlow').style.background='radial-gradient(circle at 50% 25%, #'+ledHex.toString(16).padStart(6,'0')+' 0%, transparent 70%)';
+      const wheelR=selectedBus.id===5?0.48:0.52;
+      const wGeo=new THREE.CylinderGeometry(wheelR,wheelR,0.22,18); wGeo.rotateZ(Math.PI/2);
+      [[0,-1.05],[0,1.35]].forEach(function(p){
+        const tire=new THREE.Mesh(wGeo,tireMat);tire.position.set(p[0],wheelR,p[1]);tire.castShadow=true;bus.add(tire);busWheels.push(tire);
+        const rim=new THREE.Mesh(new THREE.CylinderGeometry(wheelR*0.62,wheelR*0.62,0.24,12),rimMat);rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);bus.add(rim);
+      });
+    }
+    rebuildPlayerBus();
+
+    // Rain
+    const rainGeo=new THREE.BufferGeometry();
+    const rainPos=new Float32Array(700*3);
+    for(let i=0;i<700;i++){ rainPos[i*3]=(Math.random()-0.5)*80; rainPos[i*3+1]=Math.random()*40; rainPos[i*3+2]=(Math.random()-0.5)*80; }
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos,3));
+    const rain=new THREE.Points(rainGeo, new THREE.PointsMaterial({color:0xbae6fd,size:0.2,transparent:true,opacity:0.7}));
+    rain.visible=false; scene.add(rain);
+
+    // Audio
+    let audioCtx=null, engSaw=null, engSub=null, engFilt=null, engGain=null, turboOsc=null, turboGain=null;
+    function initAudio(){
+      if(audioCtx){ if(audioCtx.state==='suspended') audioCtx.resume(); return; }
+      try{
+        audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+        engSaw=audioCtx.createOscillator(); engSub=audioCtx.createOscillator();
+        engFilt=audioCtx.createBiquadFilter(); engGain=audioCtx.createGain();
+        turboOsc=audioCtx.createOscillator(); turboGain=audioCtx.createGain();
+        engSaw.type='sawtooth'; engSub.type='triangle';
+        engSaw.frequency.value=36; engSub.frequency.value=18;
+        engFilt.type='lowpass'; engFilt.frequency.value=150; engGain.gain.value=0.05;
+        turboOsc.type='sine'; turboOsc.frequency.value=1050; turboGain.gain.value=0;
+        engSaw.connect(engFilt); engSub.connect(engFilt); engFilt.connect(engGain); engGain.connect(audioCtx.destination);
+        turboOsc.connect(turboGain); turboGain.connect(audioCtx.destination);
+        engSaw.start(); engSub.start(); turboOsc.start();
+      }catch(e){}
+    }
+    function updateEngineSound(spd,turboOn,gas){
+      if(!audioCtx||!engSaw) return;
+      const t=audioCtx.currentTime;
+      const rpm=Math.min(1.4, Math.abs(spd)/(selectedBus.maxSpeed||130))+(gas?0.1:0)+(turboOn?0.25:0);
+      engSaw.frequency.setTargetAtTime(34+rpm*72,t,0.06);
+      engSub.frequency.setTargetAtTime(17+rpm*36,t,0.06);
+      engFilt.frequency.setTargetAtTime(130+rpm*500,t,0.07);
+      engGain.gain.setTargetAtTime(0.015+rpm*0.07,t,0.08);
+      turboGain.gain.setTargetAtTime(turboOn?0.03:(gas&&selectedBus.turbo?0.01:0.001),t,0.1);
+    }
+    function playHorn(){
+      if(!audioCtx) initAudio();
+      try{
+        const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
+        o.type='square'; o.frequency.value=280; g.gain.value=0.12;
+        o.connect(g); g.connect(audioCtx.destination); o.start();
+        o.frequency.setValueAtTime(220, audioCtx.currentTime+0.15);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.45);
+        o.stop(audioCtx.currentTime+0.5);
+      }catch(e){}
+    }
+
+    function showToast(msg){
+      const t=document.getElementById('toast'); t.textContent=msg; t.style.opacity='1';
+      setTimeout(function(){ t.style.opacity='0'; },2200);
+    }
+    function renderLobbyCards(){
+      const busCarousel=document.getElementById('busCarousel');
+      const mapCarousel=document.getElementById('mapCarousel');
+      busCarousel.innerHTML='';
+      BUSES.forEach(function(b){
+        const div=document.createElement('div');
+        div.className='card'+(selectedBus.id===b.id?' selected':'');
+        const badgeCls=b.region==='euro'?'euro':(b.region==='indo'?'indo':(b.turbo?'pro':''));
+        div.innerHTML='<div class="card-title">'+b.name+'</div><div class="card-meta">Top: '+b.maxSpeed+' km/h • '+b.topProfile+'</div><span class="card-badge '+badgeCls+'">'+b.tier+'</span>';
+        div.onclick=function(){ selectedBus=b; busMod.color=b.color; rebuildPlayerBus(); updateLobbyInfo(); renderLobbyCards(); saveBuild(); };
+        busCarousel.appendChild(div);
+      });
+      mapCarousel.innerHTML='';
+      MAPS.forEach(function(m){
+        const div=document.createElement('div');
+        div.className='card'+(selectedMap.id===m.id?' selected':'');
+        div.innerHTML='<div class="card-title">'+m.name+'</div><div class="card-meta">Free roam • '+m.size+'m city • '+m.region.toUpperCase()+'</div><span class="card-badge">'+m.biome.toUpperCase()+'</span>';
+        div.onclick=function(){ selectedMap=m; updateLobbyInfo(); renderLobbyCards(); };
+        mapCarousel.appendChild(div);
+      });
+    }
+    function updateLobbyInfo(){
+      document.getElementById('lobbySelectionInfo').textContent=selectedBus.name+' • '+selectedMap.name;
+    }
+    function showLobbyTab(which){
+      document.getElementById('tabBus').classList.toggle('active',which==='bus');
+      document.getElementById('tabMod').classList.toggle('active',which==='mod');
+      document.getElementById('tabMap').classList.toggle('active',which==='map');
+      document.getElementById('busCarousel').style.display=which==='bus'?'flex':'none';
+      document.getElementById('modPanel').style.display=which==='mod'?'flex':'none';
+      document.getElementById('mapCarousel').style.display=which==='map'?'flex':'none';
+    }
+    document.getElementById('tabBus').onclick=function(){ showLobbyTab('bus'); renderLobbyCards(); };
+    document.getElementById('tabMod').onclick=function(){ showLobbyTab('mod'); };
+    document.getElementById('tabMap').onclick=function(){ showLobbyTab('map'); renderLobbyCards(); };
+    document.getElementById('tabGfx').onclick=function(e){
+      const modes=['SMOOTH','HIGH','ULTRA'];
+      gfxMode=modes[(modes.indexOf(gfxMode)+1)%modes.length];
+      e.target.textContent='GFX: '+gfxMode;
+      renderer.setPixelRatio(gfxMode==='ULTRA'?Math.min(window.devicePixelRatio,2.5):(gfxMode==='HIGH'?Math.min(window.devicePixelRatio,1.8):1));
+      renderer.shadowMap.enabled=gfxMode!=='SMOOTH';
+    };
+
+    document.querySelectorAll('#modPanel .swatch').forEach(function(sw){
+      sw.onclick=function(){
+        document.querySelectorAll('#modPanel .swatch').forEach(function(s){ s.classList.remove('selected'); });
+        sw.classList.add('selected'); busMod.color=parseInt(sw.dataset.color,16); rebuildPlayerBus(); saveBuild();
+      };
+    });
+    function bindModGroup(attr,key){
+      document.querySelectorAll('['+attr+']').forEach(function(btn){
+        btn.onclick=function(){
+          document.querySelectorAll('['+attr+']').forEach(function(b){ b.classList.remove('selected'); });
+          btn.classList.add('selected'); busMod[key]=btn.getAttribute(attr); rebuildPlayerBus(); updateLobbyInfo();
+          if(key==='pov'){
+            camMode=btn.getAttribute(attr)==='close'?1:(btn.getAttribute(attr)==='mid'?2:3);
+            showToast('Bike POV: '+btn.getAttribute(attr));
+          }
+          saveBuild();
+        };
+      });
+    }
+    bindModGroup('data-sticker','sticker'); bindModGroup('data-exhaust','exhaust');
+    bindModGroup('data-outfit','outfit'); bindModGroup('data-helmet','helmet');
+    bindModGroup('data-control','control'); bindModGroup('data-pov','pov');
+    document.querySelectorAll('[data-bumper]').forEach(function(btn){
+      btn.onclick=function(){
+        document.querySelectorAll('[data-bumper]').forEach(function(b){b.classList.remove('selected');});
+        btn.classList.add('selected');
+        const part=btn.getAttribute('data-bumper');
+        if(part==='windshield-off'){busMod.windshield=!busMod.windshield;} else if(part==='alloy'){busMod.wheel='alloy';} else if(part==='tailtidy'){busMod.tailtidy=!busMod.tailtidy;} else if(part==='handguards'){busMod.handguards=!busMod.handguards;}
+        rebuildPlayerBus(); saveBuild();
+      };
+    });
+    document.getElementById('sensSlider').oninput=function(e){busMod.sens=parseInt(e.target.value,10);saveBuild();};
+
+    function saveBuild(){
+      try{
+        localStorage.setItem('bdMotoGarageBuild',JSON.stringify({bike:selectedBus.id,mod:busMod}));
+      }catch(e){}
+    }
+    function loadBuild(){
+      try{
+        const saved=JSON.parse(localStorage.getItem('bdMotoGarageBuild')||'null');
+        if(!saved)return;
+        if(saved.bike>=0&&saved.bike<BIKES.length){selectedBus=BIKES[saved.bike];}
+        busMod=Object.assign(busMod,saved.mod||{});
+        if(typeof busMod.color==='string'){busMod.color=parseInt(busMod.color,16);}
+        document.getElementById('sensSlider').value=busMod.sens||70;
+        rebuildPlayerBus();
+      }catch(e){}
+    }
+
+    // Gear shifter
+    document.querySelectorAll('.gear-btn').forEach(function(btn){
+      btn.onclick=function(){
+        gear=parseInt(btn.getAttribute('data-gear'),10);
+        document.querySelectorAll('.gear-btn').forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        const labels={'-1':'R','0':'N','1':'1','2':'2','3':'3','4':'4','5':'5'};
+        document.getElementById('gearBadge').textContent=labels[String(gear)]||'N';
+        showToast('Gear: '+(labels[String(gear)]||'N'));
+      };
+    });
+
+    // Steering
+    const touchWheel=document.getElementById('touchWheel');
+    const cockpitWheel=document.getElementById('cockpitWheel');
+    let targetSteer=0, steerAngle=0, steerActive=false, wheelStartX=0;
+    touchWheel.addEventListener('pointerdown',function(e){ e.preventDefault(); initAudio(); steerActive=true; wheelStartX=e.clientX; touchWheel.setPointerCapture(e.pointerId); });
+    touchWheel.addEventListener('pointermove',function(e){ if(!steerActive) return; targetSteer=Math.max(-1,Math.min(1,(e.clientX-wheelStartX)/55)); });
+    touchWheel.addEventListener('pointerup',function(){ steerActive=false; targetSteer=0; });
+    touchWheel.addEventListener('pointercancel',function(){ steerActive=false; targetSteer=0; });
+    window.addEventListener('deviceorientation',function(e){
+      if(busMod.control==='gyro'&&driving&&e.gamma!==null){
+        targetSteer=Math.max(-1,Math.min(1,e.gamma/25*(busMod.sens/70)));
+      }
+    });
+
+    function bindPedal(el,on,off){
+      el.addEventListener('pointerdown',function(e){ e.preventDefault(); initAudio(); on(); el.classList.add('active'); el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointerup',function(){ off(); el.classList.remove('active'); });
+      el.addEventListener('pointercancel',function(){ off(); el.classList.remove('active'); });
+    }
+    bindPedal(document.getElementById('btnGas'),function(){ gasOn=true; },function(){ gasOn=false; });
+    bindPedal(document.getElementById('btnBrake'),function(){ brakeOn=true; },function(){ brakeOn=false; });
+    bindPedal(document.getElementById('btnTurbo'),function(){ if(selectedBus.turbo) turboActive=true; },function(){ turboActive=false; });
+
+    document.getElementById('btnLobby').onclick=function(){ endDrive(true); };
+    document.getElementById('btnLight').onclick=function(){
+      busMod.ledOn=!busMod.ledOn; underGlowLight.visible=busMod.ledOn; interiorLight.visible=busMod.ledOn;
+      showToast(busMod.ledOn?'LED ON':'LED OFF'); rebuildPlayerBus();
+    };
+    document.getElementById('btnWeather').onclick=function(){
+      weatherMode=(weatherMode+1)%3; rainOn=weatherMode===1; fogOn=weatherMode===2;
+      rain.visible=rainOn; scene.fog.near=fogOn?20:50; scene.fog.far=fogOn?100:280;
+      showToast(weatherMode===0?'Clear':(weatherMode===1?'Rain':'Fog'));
+    };
+    document.getElementById('btnDayNight').onclick=function(){ isNight=!isNight; applyTheme(); showToast(isNight?'Night':'Day'); };
+    document.getElementById('btnCam').onclick=function(){
+      camMode=(camMode+1)%4;
+      document.getElementById('btnCam').textContent=['BIKE POV','CLOSE','MID','OVERHEAD'][camMode];
+      document.getElementById('cockpitOverlay').style.display=camMode===2?'block':'none';
+    };
+    document.getElementById('btnHorn').onclick=function(){ playHorn(); showToast('HORN!'); };
+    document.getElementById('btnStop').onclick=function(){
+      if(Math.abs(speed)<8){
+        const pick=Math.min(4,Math.floor(Math.random()*5)+1);
+        passengers=Math.min(50,passengers+pick);
+        document.getElementById('passVal').textContent=passengers;
+        showToast('+'+pick+' passengers');
+      } else showToast('Stop first to pick up');
+    };
+
+    function applyTheme(){
+      scene.background.setHex(isNight?0x060b16:selectedMap.sky);
+      scene.fog.color.setHex(isNight?0x060b16:selectedMap.sky);
+      ambient.intensity=isNight?0.22:0.55;
+      sun.intensity=isNight?0.12:1.05;
+      headLightL.intensity=isNight?1.9:0;
+      headLightR.intensity=isNight?1.9:0;
+    }
+
+    function startDrive(){
+      driving=true; distance=0; fuel=100; passengers=0; speed=0; gear=0;
+      busX=0; busZ=0; busYaw=0;
+      startTime=performance.now();
+      document.querySelectorAll('.gear-btn').forEach(function(b){ b.classList.remove('active'); });
+      document.querySelector('.gear-btn[data-gear="0"]').classList.add('active');
+      document.getElementById('gearBadge').textContent='N';
+      document.getElementById('lobbyUI').style.display='none';
+      document.getElementById('topHud').style.display='flex';
+      document.getElementById('controls').style.display='flex';
+      document.getElementById('speedo').style.display='flex';
+      document.getElementById('miniMap').style.display='block';
+      document.getElementById('gearBox').style.display='flex';
+      document.getElementById('hintBar').style.display='block';
+      document.getElementById('endScreen').style.display='none';
+      document.getElementById('zoneVal').textContent=selectedMap.name;
+      document.getElementById('passVal').textContent='0';
+      buildCity(); applyTheme();
+      bus.position.set(0,0,0); bus.rotation.y=0;
+      showToast('Free roam! Gear R/N/1-5 • Steer left/right');
+      initAudio();
+      setTimeout(function(){ document.getElementById('hintBar').style.display='none'; },5000);
+    }
+    function endDrive(showSummary){
+      driving=false;
+      document.getElementById('lobbyUI').style.display='flex';
+      document.getElementById('topHud').style.display='none';
+      document.getElementById('controls').style.display='none';
+      document.getElementById('speedo').style.display='none';
+      document.getElementById('miniMap').style.display='none';
+      document.getElementById('gearBox').style.display='none';
+      document.getElementById('cockpitOverlay').style.display='none';
+      document.getElementById('hintBar').style.display='none';
+      if(showSummary){
+        document.getElementById('endScreen').style.display='flex';
+        const elapsed=((performance.now()-startTime)/1000).toFixed(0);
+        document.getElementById('finalStats').textContent=selectedMap.name+' • '+distance.toFixed(1)+' km • '+passengers+' pax • Fuel '+fuel.toFixed(0)+'% • '+elapsed+'s';
+      }
+    }
+    document.getElementById('startDriveBtn').onclick=startDrive;
+    document.getElementById('btnAgain').onclick=function(){ document.getElementById('endScreen').style.display='none'; startDrive(); };
+    document.getElementById('btnToLobby').onclick=function(){ document.getElementById('endScreen').style.display='none'; endDrive(false); };
+
+    const mm=document.getElementById('miniMap');
+    const mmCtx=mm.getContext('2d');
+    const gearMax={'-1':40,'0':0,'1':40,'2':70,'3':100,'4':130,'5':999};
+    const gearAccel={'-1':30,'0':0,'1':50,'2':42,'3':36,'4':30,'5':24};
+
+    let last=performance.now(), frames=0, fpsT=0;
+    function animate(now){
+      requestAnimationFrame(animate);
+      const dt=Math.min(0.05,(now-last)/1000); last=now;
+      frames++;
+      if(now-fpsT>500){ document.getElementById('fpsVal').textContent=Math.round(frames/((now-fpsT)/1000)); frames=0; fpsT=now; }
+
+      if(busMod.light==='rgb'&&busMod.ledOn){
+        rgbPhase+=dt*0.4;
+        const hex=getLedHex(); underGlowLight.color.setHex(hex); interiorLight.color.setHex(hex);
+      }
+
+      steerAngle+=(targetSteer-steerAngle)*Math.min(1,dt*8);
+      touchWheel.style.transform='rotate('+(steerAngle*55)+'deg)';
+      cockpitWheel.style.transform='rotate('+(steerAngle*55)+'deg)';
+
+      if(driving){
+        // Gear-based speed
+        const maxForGear=gear===0?0:Math.min(selectedBus.maxSpeed+(turboActive?25:0), gearMax[String(gear)]||selectedBus.maxSpeed);
+        const acc= (gearAccel[String(gear)]||0) + (turboActive&&gear>0?28:0);
+        const dir= gear<0 ? -1 : 1;
+
+        if(gasOn && fuel>0 && gear!==0){
+          if(dir>0) speed=Math.min(maxForGear, speed+acc*dt);
+          else speed=Math.max(-maxForGear, speed-acc*dt);
+          fuel=Math.max(0, fuel-(0.6+(turboActive?1.2:0))*dt*(Math.abs(speed)/70));
+        }
+        if(brakeOn){
+          if(speed>0) speed=Math.max(0,speed-110*dt);
+          else if(speed<0) speed=Math.min(0,speed+110*dt);
+          const disc=bus.getObjectByName('discGlow');if(disc)disc.visible=true;
+        } else if(!gasOn){
+          if(speed>0) speed=Math.max(0,speed-14*dt);
+          else if(speed<0) speed=Math.min(0,speed+14*dt);
+        }
+        if(!brakeOn){const disc=bus.getObjectByName('discGlow');if(disc)disc.visible=false;}
+        // Neutral drifts to stop
+        if(gear===0){
+          if(speed>0) speed=Math.max(0,speed-20*dt);
+          else if(speed<0) speed=Math.min(0,speed+20*dt);
+        }
+
+        // Steering more effective at speed
+        const sensitivity=busMod.sens/70;
+        const turnRate= steerAngle * Math.min(1.8, Math.abs(speed)/40) * 1.6 * sensitivity * dt;
+        busYaw -= turnRate * (speed>=0?1:-1);
+
+        busX += Math.sin(busYaw) * speed * dt * 0.28;
+        busZ -= Math.cos(busYaw) * speed * dt * 0.28;
+
+        // Soft world bounds
+        const half=selectedMap.size/2 + 2;
+        busX=Math.max(-half, Math.min(half, busX));
+        busZ=Math.max(-half, Math.min(half, busZ));
+
+        bus.position.set(busX,0,busZ);
+        bus.rotation.y=busYaw;
+
+        distance += Math.abs(speed) * dt * 0.12;
+        document.getElementById('distVal').textContent=distance.toFixed(1);
+        document.getElementById('fuelVal').textContent=Math.round(fuel)+'%';
+        document.getElementById('speedNum').textContent=Math.round(Math.abs(speed));
+        document.getElementById('turboBadge').style.display=turboActive?'inline':'none';
+
+        busWheels.forEach(function(w){ w.rotation.x -= speed*dt*0.08; });
+        updateEngineSound(speed,turboActive,gasOn);
+
+        // Traffic move along axes
+        traffic.forEach(function(t){
+          if(t.userData.axis==='h'){
+            t.position.x += t.userData.dir * t.userData.speed * dt * 0.25;
+            if(t.position.x>selectedMap.size/2) t.position.x=-selectedMap.size/2;
+            if(t.position.x<-selectedMap.size/2) t.position.x=selectedMap.size/2;
+          } else {
+            t.position.z += t.userData.dir * t.userData.speed * dt * 0.25;
+            if(t.position.z>selectedMap.size/2) t.position.z=-selectedMap.size/2;
+            if(t.position.z<-selectedMap.size/2) t.position.z=selectedMap.size/2;
+          }
+        });
+        pedestrians.forEach(function(p){
+          p.position.x += p.userData.vx * dt;
+          p.position.z += p.userData.vz * dt;
+          if(Math.abs(p.position.x)>selectedMap.size/2) p.userData.vx*=-1;
+          if(Math.abs(p.position.z)>selectedMap.size/2) p.userData.vz*=-1;
+        });
+
+        if(rainOn){
+          const pos=rain.geometry.attributes.position.array;
+          for(let i=0;i<700;i++){ pos[i*3+1]-=22*dt; if(pos[i*3+1]<0) pos[i*3+1]=40; }
+          rain.geometry.attributes.position.needsUpdate=true;
+          rain.position.set(busX,0,busZ);
+        }
+
+        // Camera
+        if(camMode===0){
+          const cx=busX-Math.sin(busYaw)*10,cz=busZ+Math.cos(busYaw)*10;
+          camera.position.lerp(new THREE.Vector3(cx,4.2,cz),0.1);camera.lookAt(busX,1.5,busZ);
+        } else if(camMode===1){
+          camera.position.set(busX+Math.sin(busYaw)*0.2,2.0,busZ-Math.cos(busYaw)*0.8);
+          camera.lookAt(busX+Math.sin(busYaw)*10,1.4,busZ-Math.cos(busYaw)*10);
+        } else if(camMode===2){
+          camera.position.set(busX-Math.sin(busYaw)*5.5,3.2,busZ+Math.cos(busYaw)*5.5);
+          camera.lookAt(busX,1.3,busZ);
+        } else {
+          camera.position.set(busX,8.5,busZ+4.5);
+          camera.lookAt(busX,1.5,busZ);
+        }
+
+        headLightL.position.set(busX-Math.cos(busYaw)*0.9, 1.2, busZ-Math.sin(busYaw)*0.9);
+        headLightR.position.set(busX+Math.cos(busYaw)*0.9, 1.2, busZ+Math.sin(busYaw)*0.9);
+        const hx=busX+Math.sin(busYaw)*25, hz=busZ-Math.cos(busYaw)*25;
+        headLightL.target.position.set(hx,0.5,hz); headLightR.target.position.set(hx,0.5,hz);
+        headLightL.target.updateMatrixWorld(); headLightR.target.updateMatrixWorld();
+
+        // Mini-map top-down
+        const scale=110/selectedMap.size;
+        mmCtx.fillStyle='#0f172a'; mmCtx.fillRect(0,0,110,110);
+        mmCtx.strokeStyle='#1e293b'; mmCtx.lineWidth=3;
+        const step=40, half=selectedMap.size/2;
+        for(let x=-half;x<=half;x+=step){
+          const mx=(x+half)*scale;
+          mmCtx.beginPath(); mmCtx.moveTo(mx,0); mmCtx.lineTo(mx,110); mmCtx.stroke();
+        }
+        for(let z=-half;z<=half;z+=step){
+          const mz=(z+half)*scale;
+          mmCtx.beginPath(); mmCtx.moveTo(0,mz); mmCtx.lineTo(110,mz); mmCtx.stroke();
+        }
+        // player
+        const px=(busX+half)*scale, pz=(busZ+half)*scale;
+        mmCtx.fillStyle='#38bdf8';
+        mmCtx.beginPath(); mmCtx.arc(px,pz,4,0,Math.PI*2); mmCtx.fill();
+        mmCtx.strokeStyle='#facc15'; mmCtx.beginPath();
+        mmCtx.moveTo(px,pz); mmCtx.lineTo(px+Math.sin(busYaw)*8, pz-Math.cos(busYaw)*8); mmCtx.stroke();
+        traffic.forEach(function(t){
+          const tx=(t.position.x+half)*scale, tz=(t.position.z+half)*scale;
+          if(tx>0&&tx<110&&tz>0&&tz<110){ mmCtx.fillStyle='#f97316'; mmCtx.fillRect(tx-2,tz-2,4,4); }
+        });
+
+      } else {
+        const t=previewYaw;
+        camera.position.set(Math.sin(t)*10,4.2,Math.cos(t)*10);
+        camera.lookAt(0,1.2,0);
+        bus.rotation.y=t;
+      }
+
+      renderer.render(scene,camera);
+    }
+
+    window.addEventListener('resize',function(){
+      camera.aspect=window.innerWidth/window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth,window.innerHeight);
+    });
+
+    loadBuild(); renderLobbyCards(); updateLobbyInfo();
+    requestAnimationFrame(animate);
+    showToast('BD Moto Garage 3D v11 ready');
+  })();
+  </script>
+</body>
+</html>
