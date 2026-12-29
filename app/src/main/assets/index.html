@@ -497,7 +497,7 @@
         const stripe=new THREE.Mesh(new THREE.BoxGeometry(0.64,0.12,1.7),stripeMat);
         stripe.position.set(0,1.48,-0.1); bus.add(stripe);
         if(busMod.sticker==='gp'){
-          for(let i=-1;i<=1;i+=2){ const gp=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.45,1.3),new THREE.MeshBasicMaterial({color:i>0?0xfacc15:0x38bdf8)); gp.position.set(i*0.49,1.28,-0.2); bus.add(gp); }
+          for(let i=-1;i<=1;i+=2){ const gp=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.45,1.3),new THREE.MeshBasicMaterial({color:i>0?0xfacc15:0x38bdf8})); gp.position.set(i*0.49,1.28,-0.2); bus.add(gp); }
         }
         if(busMod.sticker==='camo'){
           [[-0.2,0.6],[0.18,0.2]].forEach(function(p){const c=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.16,0.5),new THREE.MeshBasicMaterial({color:p[1]}));c.position.set(p[0],1.55,-0.1);bus.add(c);});
@@ -919,23 +919,23 @@
         const scale=110/selectedMap.size;
         mmCtx.fillStyle='#0f172a'; mmCtx.fillRect(0,0,110,110);
         mmCtx.strokeStyle='#1e293b'; mmCtx.lineWidth=3;
-        const step=40, half=selectedMap.size/2;
-        for(let x=-half;x<=half;x+=step){
-          const mx=(x+half)*scale;
+        const step=40, mapHalf=selectedMap.size/2;
+        for(let x=-mapHalf;x<=mapHalf;x+=step){
+          const mx=(x+mapHalf)*scale;
           mmCtx.beginPath(); mmCtx.moveTo(mx,0); mmCtx.lineTo(mx,110); mmCtx.stroke();
         }
-        for(let z=-half;z<=half;z+=step){
-          const mz=(z+half)*scale;
+        for(let z=-mapHalf;z<=mapHalf;z+=step){
+          const mz=(z+mapHalf)*scale;
           mmCtx.beginPath(); mmCtx.moveTo(0,mz); mmCtx.lineTo(110,mz); mmCtx.stroke();
         }
         // player
-        const px=(busX+half)*scale, pz=(busZ+half)*scale;
+        const px=(busX+mapHalf)*scale, pz=(busZ+mapHalf)*scale;
         mmCtx.fillStyle='#38bdf8';
         mmCtx.beginPath(); mmCtx.arc(px,pz,4,0,Math.PI*2); mmCtx.fill();
         mmCtx.strokeStyle='#facc15'; mmCtx.beginPath();
         mmCtx.moveTo(px,pz); mmCtx.lineTo(px+Math.sin(busYaw)*8, pz-Math.cos(busYaw)*8); mmCtx.stroke();
         traffic.forEach(function(t){
-          const tx=(t.position.x+half)*scale, tz=(t.position.z+half)*scale;
+          const tx=(t.position.x+mapHalf)*scale, tz=(t.position.z+mapHalf)*scale;
           if(tx>0&&tx<110&&tz>0&&tz<110){ mmCtx.fillStyle='#f97316'; mmCtx.fillRect(tx-2,tz-2,4,4); }
         });
 
